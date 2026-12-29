@@ -786,7 +786,222 @@ async function prepare21(button){
  return {subject:q.mapel,body:stimulus(q)+(image?'<img src="'+esc(image)+'" alt="Ilustrasi soal '+(i+1)+'">':''),prompt:q.pertanyaan,options:demoOpts(q),type:q.bentuk,key:keys[i].kunci,why:keys[i].pembahasan}
  }))
  if(!box.isConnected)return
- const html='<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src '+String.fromCharCode(39)+'none'+String.fromCharCode(39)+';img-src data:; style-src &apos;unsafe-inline&apos;;script-src &apos;unsafe-inline&apos;;base-uri &apos;none&apos;;form-action &apos;none&apos;"><title>SIAP TKA SD · Latihan luring</title><style>body{background:#f4f1ff;color:#22204b;font:17px/1.6 system-ui;margin:auto;padding:16px;max-width:760px}article{background:white;padding:5%;border-radius:22px;margin:16px 0}label,button{display:block;border-radius:14px;padding:12px;margin:8px 0;cursor:pointer;background:#f3f4ff}label:has(:checked){background:#d3f7eb}button{background:#6045c9;color:white;font:inherit;border:none;width:100%}input{accent-color:#533bc4}img,svg{max-width:100%;height:auto}header img{float:right;width:30%}header{overflow:auto}.pre,p{white-space:pre-wrap;overflow-wrap:anywhere}table{font-size:.9em;width:100%}figure{margin:0;overflow:auto}summary{cursor:pointer}h2{font-size:1.14em}#score{font-weight:bold;color:#4230a6}</style><header>'+mascot21()+'<h1>SIAP TKA SD</h1>Latihan luring · Zayyinah Gurumu<br>Hasil hanya di perangkat ini.</header><p id="score" role="status"></p><main></main><scr'+'ipt>('+runOffline21.toString()+')('+JSON.stringify(items).replace(/</g,'\\u003c')+')<\/script><template id="lisensi">bcryptjs
+ const html='<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src '+String.fromCharCode(39)+'none'+String.fromCharCode(39)+';img-src data:; style-src &apos;unsafe-inline&apos;;script-src &apos;unsafe-inline&apos;;base-uri &apos;none&apos;;form-action &apos;none&apos;"><title>SIAP TKA SD · Latihan luring</title><style>body{background:#f4f1ff;color:#22204b;font:17px/1.6 system-ui;margin:auto;padding:16px;max-width:760px}article{background:white;padding:5%;border-radius:22px;margin:16px 0}label,button{display:block;border-radius:14px;padding:12px;margin:8px 0;cursor:pointer;background:#f3f4ff}label:has(:checked){background:#d3f7eb}button{background:#6045c9;color:white;font:inherit;border:none;width:100%}input{accent-color:#533bc4}img,svg{max-width:100%;height:auto}header img{float:right;width:30%}header{overflow:auto}.pre,p{white-space:pre-wrap;overflow-wrap:anywhere}table{font-size:.9em;width:100%}figure{margin:0;overflow:auto}summary{cursor:pointer}h2{font-size:1.14em}#score{font-weight:bold;color:#4230a6}</style><header>'+mascot21()+'<h1>SIAP TKA SD</h1>Latihan luring · Zayyinah Gurumu<br>Hasil hanya di perangkat ini.</header><p id="score" role="status"></p><main></main><scr'+'ipt>('+runOffline21.toString()+')('+JSON.stringify(items).replace(/</g,'\\u003c')+')<\/script></html>'
+ const url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}))
+ const a=document.createElement('a');a.download='SIAP-TKA-SD-Luring.html';a.href=url;a.textContent='Unduh latihan luring (.html)';a.style.cssText='display:block;padding:14px;background:#5435ac;color:white;border-radius:14px;text-align:center';button.hidden=true;box.replaceChildren(a);setTimeout(()=>URL.revokeObjectURL(url),600000)
+ }catch(e){button.disabled=false;box.textContent='Belum lengkap. Periksa internet, lalu coba lagi.'}
+}
+function runOffline21(items){
+ const main=document.querySelector('main'),score=document.getElementById('score')
+ function node(tag,parent,text){let e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
+ const groups=items.map((q,i)=>{
+ const article=node('article',main,'')
+ node('b',article,(i+1)+' / '+items.length+' · '+q.subject)
+ node('div',article,'').innerHTML=q.body
+ node('h2',article,q.prompt)
+ const cat=q.type==='Kategori',multi=q.type==='Kompleks',controls=[]
+ node('small',article,cat?'Tentukan Benar atau Salah untuk tiap pernyataan.':multi?'Pilih semua yang benar.':'Pilih satu jawaban.')
+ q.options.forEach((txt,j)=>{
+ if(cat)node('p',article,txt)
+ const letter=String.fromCharCode(65+j)
+ for(const val of cat?['B','S']:[letter]){
+ let l=node('label',article,cat?(val==='B'?' Benar':' Salah'):' '+val+'. '+txt),c=document.createElement('input')
+ c.type=multi?'checkbox':'radio';c.name='q'+i+(cat?'_'+j:'');c.value=val;l.prepend(c);controls.push(c)
+ }})
+ return {q,article,controls}
+ })
+ const done=node('button',main,'Selesai dan lihat pembahasan')
+ done.onclick=()=>{
+ if(done.dataset.end){location.reload();return}
+ let correct=0
+ for(const {q,article,controls} of groups){
+ const values=controls.filter(c=>c.checked).map(c=>c.value)
+ const right=values.join(',')===q.key
+ if(right)correct++
+ controls.forEach(c=>c.disabled=true)
+ let result=node('h2',article,right?'Benar':'Yuk, pelajari lagi')
+ result.style.color=right?'#087458':'#984020'
+ node('p',article,'Kunci · '+(q.type==='Kategori'?q.key.split(',').map(v=>v==='B'?'Benar':'Salah').join(', '):q.key))
+ node('p',article,q.why)
+ }
+ score.textContent=correct+' dari '+items.length+' benar · Nilai '+Math.round(correct*100/items.length)+'/100'
+ done.dataset.end='yes';done.textContent='Ulangi latihan';window.scrollTo(0,0)
+ }
+}
+
+el('friends21').src=mascot21().split('src="')[1].split('"')[0];
+
+function art22(raw){
+ let [name,...arg]=raw.split(' '),blue='#5745bf',ink='#282348',sea='#008677',gold='#f5b935',pink='#d64572',s='',h=190,desc=raw
+ const rect=(x,y,w,h,c,r=4)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+c+'"/>',line=(x,y,u,v,c=ink)=>'<path d="M'+x+' '+y+' L'+u+' '+v+'" stroke="'+c+'" stroke-width="2"/>',txt=(x,y,t,c=ink,n=15)=>'<text text-anchor="middle" x="'+x+'" y="'+y+'" fill="'+c+'" font-weight="700" font-size="'+n+'">'+esc(t)+'</text>',poly=(pts,c)=>'<polygon points="'+pts+'" stroke="'+ink+'" stroke-width="1.8" fill="'+c+'"/>'
+ if(name==='pecahan'){
+ h=arg.length*47+14;desc='Panjang bagian berwarna untuk '+arg.join(', ')
+ arg.forEach((v,i)=>{let [a,b]=v.split('/').map(Number);if(!(b>=1&&b<=18&&a>=0&&a<=b))return;let y=i*47+10;s+=txt(30,y+22,v);for(let j=0;j<b;j++)s+=rect(64+268*j/b,y,268/b-2,32,j<a?[blue,sea,pink][i%3]:'#deddf2',3)})
+ }else if(name==='alur'||/^[1-4]$/.test(name)){
+ let a=arg.join(' ').split('~'),c=['#ddd5ff','#bceee5','#ffdfab','#ffd4e4'];desc=a.join(', ');h=138
+ for(let i=0;i<4;i++){let x=i%2?188:5,y=i<2?10:82;s+=rect(x,y,146,44,c[i],12)+txt(x+73,y+27,(i+1)+'. '+a[i],ink,Math.min(15,202/(a[i].length+3)))}
+ s+=txt(169,39,'→',blue,22)+txt(169,111,'→',blue,22)+line(262,55,262,67,blue)+line(262,67,78,67,blue)+line(78,67,78,81,blue)
+ }else if(name==='bentuk'){
+ desc='Segitiga, belah ketupat dan segi lima';h=136;s=poly('12,92 55,15 98,92','#ffc457')+poly('117,54 170,16 223,54 170,92','#b6a5ff')+poly('243,41 284,10 325,41 310,92 258,92','#72dbcc')+txt(55,118,'3 sisi')+txt(170,118,'4 sisi')+txt(284,118,'5 sisi')
+ }else if(name==='denah'){
+ desc='Denah tinggi tumpukan. Belakang 1 dan 3, depan 2 dan 1.';s=txt(170,21,'Tampak atas · tinggi tumpukan');[1,3,2,1].forEach((n,i)=>{let x=112+i%2*72,y=35+Math.floor(i/2)*70;s+=rect(x,y,68,66,['','#b4eee5','#ffdf92','#d2c5ff'][n])+txt(x+34,y+42,n,ink,25)});s+=txt(59,74,'Belakang')+txt(59,142,'Depan')+txt(288,134,'↑',blue,24)+txt(286,153,'Lihat',blue,12)
+ }else if(name==='mistar'){
+ h=128;desc='Pensil membentang dari garis 2 sampai garis 9 cm';s=rect(20,56,300,55,'#ffe4a5')+rect(80,23,193,20,blue)+poly('273,23 290,33 273,43','#ffdcae')
+ for(let j=0;j<=20;j++)s+=line(20+15*j,56,20+15*j,j%2?64:76)+(j%2?'':txt(20+15*j,97,j/2))
+ }else if(name==='gelas'){
+ desc='Permukaan air tiga selang di atas 200 mL';s=rect(90,15,115,163,'#d4e9ff')+rect(90,79,115,99,'#6dcceb')+line(90,79,205,79,blue)
+ for(let i=0;i<=10;i++)s+=line((i+2)%5?186:162,163-i*14,205,163-i*14)+((i+2)%5?'':txt(252,168-i*14,(140+i*20)+' mL'))
+ s+=txt(53,84,'Air →',blue)
+ }else if(name==='hurufL'){
+ desc='Taman 10 m kali 6 m dikurangi pojok 4 m kali 2 m';s=rect(62,34,210,126,'#ffe0c0')+poly('62,34 188,34 188,76 272,76 272,160 62,160','#a2e8cf')+txt(125,25,'6 m')+txt(165,181,'10 m')+txt(34,103,'6 m')+txt(300,120,'4 m')+txt(229,60,'4 × 2',ink,13)+txt(144,118,'Taman',sea)
+ }else if(name==='segitiga'){
+ desc='Diagonal membagi persegi panjang 8 cm × 6 cm menjadi dua segitiga';s=poly('90,25 250,25 250,145','#ffdb85')+poly('90,25 90,145 250,145','#96e7da')+txt(170,170,'8 cm')+txt(55,90,'6 cm')+txt(205,60,'A')+txt(130,120,'B')
+ }else if(name==='balok'){
+ desc='Balok empat satuan kali tiga satuan, dua lapis';s=poly('65,80 225,80 285,35 125,35','#abeddf')+poly('65,80 225,80 225,160 65,160','#c5b6ff')+poly('225,80 285,35 285,115 225,160','#ffcf73')
+ for(let i=1;i<=3;i++)s+=line(65+i*40,80,65+i*40,160)+line(65+i*40,80,125+i*40,35)
+ for(let i=1;i<=2;i++)s+=line(65+i*20,80-i*15,225+i*20,80-i*15)+line(225+i*20,80-i*15,225+i*20,160-i*15)
+ s+=line(65,120,225,120)+line(225,120,285,75)+txt(145,181,'4 cm')+txt(34,125,'2 cm')+txt(262,166,'3 cm')
+ }else if(name==='sudut'){
+ h=152;desc='Garis lurus dibagi menjadi sudut 65 derajat dan sudut lain hingga 180 derajat';s='<path d="M90 124 A80 80 0 0 1 204 52 L170 124Z" fill="#d4caff"/><path d="M204 52 A80 80 0 0 1 250 124 L170 124Z" fill="#ffd577"/>'+line(15,124,325,124)+line(170,124,220,17)+txt(214,107,'65°')+txt(133,95,'?',blue,22)
+ }else if(name==='tabel'){
+ desc='Tabel frekuensi buah pilihan';['Buah','Mangga','Apel','Pisang'].forEach((v,i)=>{let y=10+i*43,c=i?ink:'white';s+=rect(15,y,310,40,[blue,'#fff0bf','#ffd3e2','#cff4eb'][i])+txt(77,y+26,v,c)+txt(180,y+26,['Turus','IIII','III','I'][i],c)+txt(270,y+26,['Jumlah',4,3,1][i],c)})
+ }else if(name==='buku'){
+ desc='Piktogram Rina lima, Dika empat, Siti tiga ikon buku. Satu ikon dua buku.';['Rina','Dika','Siti'].forEach((a,i)=>{s+=txt(45,37+i*45,a);for(let j=0;j<5-i;j++)s+=rect(94+j*43,15+i*45,26,32,[blue,sea,pink][i])+rect(99+j*43,39+i*45,20,4,'white')});s+=txt(170,171,'1 ikon = 2 buku')
+ }else if(name==='batang'){
+ desc='Kunjungan Senin sampai Jumat sebanyak 15, 18, 20, 24, 20';h=214;s=txt(170,20,'Pengunjung perpustakaan')
+ for(let i=0;i<=5;i++)s+=txt(20,174-27*i,5*i,ink,12)+line(38,170-27*i,330,170-27*i,'#dedcf4')
+ ;[15,18,20,24,20].forEach((n,i)=>{let x=48+i*58,y=170-5.4*n;s+=rect(x,y,37,170-y,[blue,sea,pink,'#ce7705',blue][i])+txt(x+18,y+18,n,'white',13)+txt(x+18,194,['Sen','Sel','Rab','Kam','Jum'][i],ink,13)})
+ }else return ''
+ return '<figure class="il22"><svg style="width:100%;max-width:460px;display:block;margin:auto" viewBox="0 0 340 '+h+'" role="img" aria-label="'+esc(desc)+'">'+s+'</svg></figure>'
+}
+function body22(a){
+ const text=a.isi.split('\n@@MEDIA22 ')[0],parts=text.split(/\n\n(?=◆ )/),fmt=t=>esc(t).replace(/\n/g,'<br>')
+ return '<div class="lesson22">'+parts.map(line=>{
+ if(!line.startsWith('◆ '))return '<p>'+fmt(line)+'</p>'
+ const [title,...rest]=line.slice(2).split('\n'),s=rest.join('\n')
+ if(title==='Visual')return art22(s)
+ if(title==='Cek jawaban')return '<details><summary>Buka pembahasan</summary><p>'+fmt(s)+'</p></details>'
+ if(title==='Langkah')return '<h3>Begini caranya</h3><ol>'+rest.map(l=>'<li>'+fmt(l)+'</li>').join('')+'</ol>'
+ return '<section class="'+(title==='Coba sendiri'?'quiz22':title.startsWith('Bacaan')?'text22':'box22')+'"><h3>'+esc(title)+'</h3><p>'+fmt(s)+'</p></section>'
+ }).join('')+'</div>'
+}
+let shelfSubject22='Matematika',find22=''
+const subjects22=['Matematika','Bahasa Indonesia'],names22=['Matematika (Numerasi)','Bahasa Indonesia (Literasi)'],parts22=['Bilangan','Geometri','Pengukuran','Data','Pemahaman tekstual','Pemahaman inferensial','Evaluasi dan apresiasi'],icons22=['🔢','🧊','📏','📊','📖','🔎','💬']
+function group22(a){return a.kompetensi.split(' · ')[0]||'Materi lainnya'}
+function materials(){
+ page('Materi belajar','<div class="nav22">'+subjects22.map((s,i)=>btn((i?'📖 ':'🧮 ')+names22[i],'chooseSubject22('+i+')',s===shelfSubject22?'go':'light')).join('')+'</div><input class="search" aria-label="Cari topik" placeholder="Cari topik di mapel ini" value="'+esc(find22)+'" oninput="find22=this.value;list22()"><div id="topics22"></div>')
+ list22()
+}
+function chooseSubject22(i){shelfSubject22=subjects22[i];find22='';materials()}
+function order22(a){let n=parts22.indexOf(group22(a));return (n<0?100:n)*1000+(Number(a.kompetensi.split(' · ')[1])||999)}
+function ids22(){return D.materials.map((a,i)=>i).filter(i=>D.materials[i].mapel===shelfSubject22).sort((i,j)=>order22(D.materials[i])-order22(D.materials[j]))}
+function list22(){
+ const all=ids22(),ids=all.filter(i=>{let a=D.materials[i];return (a.judul+' '+a.kompetensi).toLowerCase().includes(find22.toLowerCase().trim())})
+ let n=all.filter(i=>D.done.includes(D.materials[i].id)).length
+ el('topics22').innerHTML='<p><b>'+n+' dari '+all.length+' topik selesai</b></p><progress style="width:100%;accent-color:#0b967b" max="'+(all.length||1)+'" value="'+n+'"></progress>'+([...new Set(ids.map(i=>group22(D.materials[i])))].map(g=>'<h3>'+esc(g)+'</h3><div class="shelf22">'+ids.filter(i=>group22(D.materials[i])===g).map(i=>{let a=D.materials[i],done=D.done.includes(a.id);return '<button onclick="readMat('+i+')"><strong>'+(done?'✅':icons22[parts22.indexOf(g)]||'📚')+'</strong><span>'+esc(a.judul)+'<small>Topik '+(all.indexOf(i)+1)+' · '+(done?'Baca lagi':'Mulai belajar')+'</small></span></button>'}).join('')+'</div>').join('')||'<p>Topik belum ditemukan. Coba kata lain.</p>')
+}
+let current22
+function extras22(s){try{return JSON.parse(s.split('\n@@MEDIA22 ')[1]||'{}')}catch{return {}}}
+const mediaKinds22={video:'Video materi',word:'Word',slides:'PowerPoint',excel:'Excel'}
+let ticket23=0,wide23=false,video23='',last23=''
+function leave23(){
+ ticket23++;current22=null
+ if(video23){URL.revokeObjectURL(video23);video23=''}
+ el('page')?.querySelector('video')?.pause()
+}
+function focus23(){
+ wide23=!wide23
+ el('reader23').classList.toggle('wide23',wide23)
+ el('toggle23').textContent=wide23?'Tampilkan menu':'Mode fokus'
+ el('toggle23').setAttribute('aria-pressed',String(wide23))
+}
+function back23(){
+ const id=last23
+ go('Materi')
+ const i=D.materials.findIndex(t=>t.id===id)
+ const b=el('page').querySelector('button[onclick="readMat('+i+')"]')
+ if(b){b.focus({preventScroll:true});b.scrollIntoView({block:'center'})}
+}
+async function readMat(i){
+ const wanted=D?.materials[i]
+ if(!wanted)return
+ leave23()
+ const ticket=ticket23,a=await call('material',{id:wanted.id})
+ if(ticket!==ticket23||!D||el('desk').hidden)return
+ current22=a;last23=a.id;shelfSubject22=a.mapel
+ const all=ids22(),pos=all.indexOf(i),m=extras22(a.isi)
+ tabName='Materi'
+ el('hits').replaceChildren()
+ el('dash').hidden=true;el('page').hidden=false
+ el('menu').querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.textContent.trim()==='Materi'))
+ const files=Object.keys(mediaKinds22).filter(k=>m[k]).map(k=>btn(k==='video'?'▶ Putar video':'Unduh '+mediaKinds22[k],'file22(this,"'+k+'")')).join('')+
+ (a.id_pdf?btn('Unduh PDF','pdf22(this)'):'')+
+ (/^https:\/\//i.test(a.tautan_video)?'<a target="_blank" rel="noopener noreferrer" href="'+esc(a.tautan_video)+'">Buka video ↗</a>':'')
+ const nav='<div class="steps23">'+(pos>0?btn('← Sebelumnya','readMat('+all[pos-1]+')'):'')+
+ (r===0&&!D.done.includes(a.id)?btn('Tandai selesai','doneMat('+i+')','go'):'')+
+ (pos>=0&&pos+1<all.length?btn('Berikutnya →','readMat('+all[pos+1]+')','go'):btn('Daftar materi','back23()'))+'</div>'
+ el('page').innerHTML='<article id="reader23" class="'+(wide23?'wide23':'')+'">'+
+ '<div class="tools23">'+btn('← Daftar materi','back23()')+'<button id="toggle23" type="button" aria-pressed="'+wide23+'" onclick="focus23()">'+(wide23?'Tampilkan menu':'Mode fokus')+'</button></div>'+
+ '<div class="title23"><div><b>'+esc(a.mapel)+' &nbsp;›&nbsp; '+esc(group22(a))+'</b><h2 tabindex="-1">'+esc(a.judul)+'</h2></div><span>'+(D.done.includes(a.id)?'✓ Selesai · ':'')+'Topik '+(pos+1)+' dari '+all.length+'</span></div>'+
+ '<div class="media22">'+(a.id_gambar?'<div id="pic22">Memuat gambar…</div>':'')+(files?'<div class="nav22">'+files+'</div>':'')+'</div>'+body22(a)+nav+'</article>'
+ const lesson=el('reader23').querySelector('.lesson22'),box=lesson.querySelector('.box22')
+ if(box?.nextElementSibling?.matches('.il22')){
+ const fig=box.nextElementSibling,pair=document.createElement('div')
+ pair.className='pair23';box.before(pair);pair.append(box,fig)
+ }
+ el('reader23').querySelector('h2').focus({preventScroll:true})
+ if(innerWidth>900)window.scrollTo(0,0)
+ else el('reader23').scrollIntoView({block:'start'})
+ if(a.id_gambar){
+ const node=el('pic22')
+ try{let url=await call('file',{file:a.id_gambar,material:a.id},true);let img=new Image();img.alt='Gambar '+a.judul;img.src=url;node.replaceChildren(img)}
+ catch{node.textContent='Gambar belum termuat. Buka kembali topik ini.'}
+ }
+}
+
+async function pdf22(b){await openAsset(b,{file:current22.id_pdf,material:current22.id})}
+async function file22(b,kind){
+ const a=current22;b.disabled=true
+ try{let v=await call('lessonFile22',{id:a.id,kind}),raw=atob(v.bytes),buf=new Uint8Array(raw.length)
+ for(let i=0;i<raw.length;i++)buf[i]=raw.charCodeAt(i)
+ const url=URL.createObjectURL(new Blob([buf],{type:kind==='video'?'video/'+v.ext:'application/octet-stream'}))
+ if(kind==='video'){let movie=document.createElement('video');movie.controls=true;movie.playsInline=true;movie.src=url;b.replaceWith(movie);movie.play().catch(()=>{});if(!movie.isConnected||a!==current22){movie.pause();URL.revokeObjectURL(url)}else video23=url}
+ else{let x=document.createElement('a');x.href=url;x.download=a.judul+'.'+v.ext;x.click();setTimeout(()=>URL.revokeObjectURL(url),60000)}
+ }finally{b.disabled=false}
+}
+let matEdit22
+function editMat22(i){
+ const a=matEdit22=contentData.rows[i]||{},more=extras22(a.isi||'')
+ const fields=[['id_gambar','Gambar','.jpg,.jpeg,.png,.webp'],['id_pdf','PDF','.pdf'],['video','Video','.mp4,.webm'],['word','Word','.docx'],['slides','PowerPoint','.pptx'],['excel','Excel','.xlsx']]
+ panel(i<0?'Tambah topik':'Edit topik','<form class="mat22" id="fm22"><label>Mata pelajaran<select name="mapel">'+subjects22.map((v,j)=>'<option '+(a.mapel===v?'selected':'')+' value="'+v+'">'+names22[j]+'</option>').join('')+'</select></label><label>Kelompok kompetensi<input name="kompetensi" required list="groups22" value="'+esc(a.kompetensi||'')+'"></label><datalist id="groups22">'+parts22.map(x=>'<option>'+x+'</option>').join('')+'</datalist><label>Judul topik<input name="judul" required value="'+esc(a.judul||'')+'"></label><label>Isi materi<textarea name="isi" required>'+esc((a.isi||'').split('\n@@MEDIA22 ')[0])+'</textarea></label><small>Gunakan paragraf biasa atau tambahkan bagian terstruktur. Baris ◆ Visual mengatur ilustrasi bawaan.</small>'+btn('Sisipkan contoh dan latihan','template22()')+btn('Pratinjau teks dan ilustrasi','previewMat22()')+'<div id="prev22"></div><fieldset><legend>Lampiran opsional</legend>Video MP4 atau WebM hingga 10 MB. Berkas lain hingga 5 MB per berkas. Untuk video besar, gunakan tautan HTTPS.'+fields.map(([k,t,ext])=>'<label>'+t+' · '+ext+'<input type="file" name="'+k+'" accept="'+ext+'"></label>'+(a[k]||more[k]?'<label style="font-weight:400"><input style="width:auto" type="checkbox" name="del_'+k+'"> Lepas '+t+' lama dari materi</label><small>Kosongkan pilihan berkas untuk mempertahankan lampiran lama.</small>':'')).join('')+'<label>Tautan video<input name="tautan_video" type="url" pattern="https://.+" placeholder="https://…" value="'+esc(a.tautan_video||'')+'"></label></fieldset><div id="matMsg22" role="status"></div><div class="nav22"><button type="submit" value="Draf">Simpan draf</button><button class="go" type="submit" value="Terbit">Terbitkan</button></div></form>')
+ const f=el('fm22')
+ f.onsubmit=async e=>{
+ e.preventDefault();if(f.dataset.saving)return
+ let status=e.submitter?.value||'Draf',out={id:a.id||'',stamp:a.stamp||''},m={...more},msg=el('matMsg22')
+ for(let k of ['judul','isi','mapel','kompetensi','tautan_video'])out[k]=f.elements[k].value.trim()
+ if(!out.judul||!out.isi||!out.kompetensi||out.isi.includes('@@MEDIA22')){msg.textContent='Periksa judul, isi, dan kompetensi.';return}
+ f.dataset.saving='1';const submit=f.querySelectorAll('button[type=submit]');submit.forEach(b=>b.disabled=true)
+ try{
+ for(let [k,t,exts] of fields){
+ const file=f.elements[k].files[0],simple=k.startsWith('id_'),remove=f.elements['del_'+k]?.checked
+ if(simple)out[k]=remove?'':a[k]||''
+ if(remove)delete m[k]
+ if(!file)continue
+ const ext=file.name.split('.').pop().toLowerCase()
+ if(!exts.split(',').includes('.'+ext)||file.size>(k==='video'?10:5)*1048576)throw Error('Periksa format dan ukuran '+t+'.')
+ msg.textContent='Mengunggah '+t+'…'
+ const data=await new Promise((ok,bad)=>{let fr=new FileReader();fr.onload=()=>ok(fr.result.split(',')[1]);fr.onerror=()=>bad(Error('Berkas tidak terbaca.'));fr.readAsDataURL(file)})
+ if(simple)out[k]=await call('upload',{file:'data:'+({jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',png:'image/png',pdf:'application/pdf'})[ext]+';base64,'+data})
+ else m[k]=await call('lessonUpload22',{bytes:data,ext})
+ }
+ if(Object.keys(m).length)out.isi+='\n@@MEDIA22 '+JSON.stringify(m)
+ msg.textContent='Menyimpan…';await call('save',{k:'Materi',a:out,status});closeDlg();await content('Materi');toast('Materi disimpan · '+status)
+ }catch(err){msg.textContent=err.message||'Belum tersimpan. Coba lagi.'}finally{delete f.dataset.saving;submit.forEach(b=>b.disabled=false)}
+ }
+}
+function template22(){el('fm22').elements.isi.value+='\n\n◆ Contoh\nTulis situasi dan pertanyaan.\n\n◆ Langkah\nLangkah pertama\nLangkah berikutnya\n\n◆ Coba sendiri\nTulis soal.\n\n◆ Cek jawaban\nJelaskan alasan jawabannya.'}
+function previewMat22(){el('prev22').innerHTML=body22({isi:el('fm22').elements.isi.value})}
+</script><template id="lisensi">bcryptjs
 bcrypt.js
 ---------
 Copyright (c) 2012 Nevins Bartolomeo &lt;nevins.bartolomeo@gmail.com>
@@ -1517,219 +1732,4 @@ Program, unless a warranty or assumption of liability accompanies a
 copy of the Program in return for a fee.
 
                      END OF TERMS AND CONDITIONS
-</template></html>'
- const url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}))
- const a=document.createElement('a');a.download='SIAP-TKA-SD-Luring.html';a.href=url;a.textContent='Unduh latihan luring (.html)';a.style.cssText='display:block;padding:14px;background:#5435ac;color:white;border-radius:14px;text-align:center';button.hidden=true;box.replaceChildren(a);setTimeout(()=>URL.revokeObjectURL(url),600000)
- }catch(e){button.disabled=false;box.textContent='Belum lengkap. Periksa internet, lalu coba lagi.'}
-}
-function runOffline21(items){
- const main=document.querySelector('main'),score=document.getElementById('score')
- function node(tag,parent,text){let e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
- const groups=items.map((q,i)=>{
- const article=node('article',main,'')
- node('b',article,(i+1)+' / '+items.length+' · '+q.subject)
- node('div',article,'').innerHTML=q.body
- node('h2',article,q.prompt)
- const cat=q.type==='Kategori',multi=q.type==='Kompleks',controls=[]
- node('small',article,cat?'Tentukan Benar atau Salah untuk tiap pernyataan.':multi?'Pilih semua yang benar.':'Pilih satu jawaban.')
- q.options.forEach((txt,j)=>{
- if(cat)node('p',article,txt)
- const letter=String.fromCharCode(65+j)
- for(const val of cat?['B','S']:[letter]){
- let l=node('label',article,cat?(val==='B'?' Benar':' Salah'):' '+val+'. '+txt),c=document.createElement('input')
- c.type=multi?'checkbox':'radio';c.name='q'+i+(cat?'_'+j:'');c.value=val;l.prepend(c);controls.push(c)
- }})
- return {q,article,controls}
- })
- const done=node('button',main,'Selesai dan lihat pembahasan')
- done.onclick=()=>{
- if(done.dataset.end){location.reload();return}
- let correct=0
- for(const {q,article,controls} of groups){
- const values=controls.filter(c=>c.checked).map(c=>c.value)
- const right=values.join(',')===q.key
- if(right)correct++
- controls.forEach(c=>c.disabled=true)
- let result=node('h2',article,right?'Benar':'Yuk, pelajari lagi')
- result.style.color=right?'#087458':'#984020'
- node('p',article,'Kunci · '+(q.type==='Kategori'?q.key.split(',').map(v=>v==='B'?'Benar':'Salah').join(', '):q.key))
- node('p',article,q.why)
- }
- score.textContent=correct+' dari '+items.length+' benar · Nilai '+Math.round(correct*100/items.length)+'/100'
- done.dataset.end='yes';done.textContent='Ulangi latihan';window.scrollTo(0,0)
- }
-}
-
-el('friends21').src=mascot21().split('src="')[1].split('"')[0];
-
-function art22(raw){
- let [name,...arg]=raw.split(' '),blue='#5745bf',ink='#282348',sea='#008677',gold='#f5b935',pink='#d64572',s='',h=190,desc=raw
- const rect=(x,y,w,h,c,r=4)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+c+'"/>',line=(x,y,u,v,c=ink)=>'<path d="M'+x+' '+y+' L'+u+' '+v+'" stroke="'+c+'" stroke-width="2"/>',txt=(x,y,t,c=ink,n=15)=>'<text text-anchor="middle" x="'+x+'" y="'+y+'" fill="'+c+'" font-weight="700" font-size="'+n+'">'+esc(t)+'</text>',poly=(pts,c)=>'<polygon points="'+pts+'" stroke="'+ink+'" stroke-width="1.8" fill="'+c+'"/>'
- if(name==='pecahan'){
- h=arg.length*47+14;desc='Panjang bagian berwarna untuk '+arg.join(', ')
- arg.forEach((v,i)=>{let [a,b]=v.split('/').map(Number);if(!(b>=1&&b<=18&&a>=0&&a<=b))return;let y=i*47+10;s+=txt(30,y+22,v);for(let j=0;j<b;j++)s+=rect(64+268*j/b,y,268/b-2,32,j<a?[blue,sea,pink][i%3]:'#deddf2',3)})
- }else if(name==='alur'||/^[1-4]$/.test(name)){
- let a=arg.join(' ').split('~'),c=['#ddd5ff','#bceee5','#ffdfab','#ffd4e4'];desc=a.join(', ');h=138
- for(let i=0;i<4;i++){let x=i%2?188:5,y=i<2?10:82;s+=rect(x,y,146,44,c[i],12)+txt(x+73,y+27,(i+1)+'. '+a[i],ink,Math.min(15,202/(a[i].length+3)))}
- s+=txt(169,39,'→',blue,22)+txt(169,111,'→',blue,22)+line(262,55,262,67,blue)+line(262,67,78,67,blue)+line(78,67,78,81,blue)
- }else if(name==='bentuk'){
- desc='Segitiga, belah ketupat dan segi lima';h=136;s=poly('12,92 55,15 98,92','#ffc457')+poly('117,54 170,16 223,54 170,92','#b6a5ff')+poly('243,41 284,10 325,41 310,92 258,92','#72dbcc')+txt(55,118,'3 sisi')+txt(170,118,'4 sisi')+txt(284,118,'5 sisi')
- }else if(name==='denah'){
- desc='Denah tinggi tumpukan. Belakang 1 dan 3, depan 2 dan 1.';s=txt(170,21,'Tampak atas · tinggi tumpukan');[1,3,2,1].forEach((n,i)=>{let x=112+i%2*72,y=35+Math.floor(i/2)*70;s+=rect(x,y,68,66,['','#b4eee5','#ffdf92','#d2c5ff'][n])+txt(x+34,y+42,n,ink,25)});s+=txt(59,74,'Belakang')+txt(59,142,'Depan')+txt(288,134,'↑',blue,24)+txt(286,153,'Lihat',blue,12)
- }else if(name==='mistar'){
- h=128;desc='Pensil membentang dari garis 2 sampai garis 9 cm';s=rect(20,56,300,55,'#ffe4a5')+rect(80,23,193,20,blue)+poly('273,23 290,33 273,43','#ffdcae')
- for(let j=0;j<=20;j++)s+=line(20+15*j,56,20+15*j,j%2?64:76)+(j%2?'':txt(20+15*j,97,j/2))
- }else if(name==='gelas'){
- desc='Permukaan air tiga selang di atas 200 mL';s=rect(90,15,115,163,'#d4e9ff')+rect(90,79,115,99,'#6dcceb')+line(90,79,205,79,blue)
- for(let i=0;i<=10;i++)s+=line((i+2)%5?186:162,163-i*14,205,163-i*14)+((i+2)%5?'':txt(252,168-i*14,(140+i*20)+' mL'))
- s+=txt(53,84,'Air →',blue)
- }else if(name==='hurufL'){
- desc='Taman 10 m kali 6 m dikurangi pojok 4 m kali 2 m';s=rect(62,34,210,126,'#ffe0c0')+poly('62,34 188,34 188,76 272,76 272,160 62,160','#a2e8cf')+txt(125,25,'6 m')+txt(165,181,'10 m')+txt(34,103,'6 m')+txt(300,120,'4 m')+txt(229,60,'4 × 2',ink,13)+txt(144,118,'Taman',sea)
- }else if(name==='segitiga'){
- desc='Diagonal membagi persegi panjang 8 cm × 6 cm menjadi dua segitiga';s=poly('90,25 250,25 250,145','#ffdb85')+poly('90,25 90,145 250,145','#96e7da')+txt(170,170,'8 cm')+txt(55,90,'6 cm')+txt(205,60,'A')+txt(130,120,'B')
- }else if(name==='balok'){
- desc='Balok empat satuan kali tiga satuan, dua lapis';s=poly('65,80 225,80 285,35 125,35','#abeddf')+poly('65,80 225,80 225,160 65,160','#c5b6ff')+poly('225,80 285,35 285,115 225,160','#ffcf73')
- for(let i=1;i<=3;i++)s+=line(65+i*40,80,65+i*40,160)+line(65+i*40,80,125+i*40,35)
- for(let i=1;i<=2;i++)s+=line(65+i*20,80-i*15,225+i*20,80-i*15)+line(225+i*20,80-i*15,225+i*20,160-i*15)
- s+=line(65,120,225,120)+line(225,120,285,75)+txt(145,181,'4 cm')+txt(34,125,'2 cm')+txt(262,166,'3 cm')
- }else if(name==='sudut'){
- h=152;desc='Garis lurus dibagi menjadi sudut 65 derajat dan sudut lain hingga 180 derajat';s='<path d="M90 124 A80 80 0 0 1 204 52 L170 124Z" fill="#d4caff"/><path d="M204 52 A80 80 0 0 1 250 124 L170 124Z" fill="#ffd577"/>'+line(15,124,325,124)+line(170,124,220,17)+txt(214,107,'65°')+txt(133,95,'?',blue,22)
- }else if(name==='tabel'){
- desc='Tabel frekuensi buah pilihan';['Buah','Mangga','Apel','Pisang'].forEach((v,i)=>{let y=10+i*43,c=i?ink:'white';s+=rect(15,y,310,40,[blue,'#fff0bf','#ffd3e2','#cff4eb'][i])+txt(77,y+26,v,c)+txt(180,y+26,['Turus','IIII','III','I'][i],c)+txt(270,y+26,['Jumlah',4,3,1][i],c)})
- }else if(name==='buku'){
- desc='Piktogram Rina lima, Dika empat, Siti tiga ikon buku. Satu ikon dua buku.';['Rina','Dika','Siti'].forEach((a,i)=>{s+=txt(45,37+i*45,a);for(let j=0;j<5-i;j++)s+=rect(94+j*43,15+i*45,26,32,[blue,sea,pink][i])+rect(99+j*43,39+i*45,20,4,'white')});s+=txt(170,171,'1 ikon = 2 buku')
- }else if(name==='batang'){
- desc='Kunjungan Senin sampai Jumat sebanyak 15, 18, 20, 24, 20';h=214;s=txt(170,20,'Pengunjung perpustakaan')
- for(let i=0;i<=5;i++)s+=txt(20,174-27*i,5*i,ink,12)+line(38,170-27*i,330,170-27*i,'#dedcf4')
- ;[15,18,20,24,20].forEach((n,i)=>{let x=48+i*58,y=170-5.4*n;s+=rect(x,y,37,170-y,[blue,sea,pink,'#ce7705',blue][i])+txt(x+18,y+18,n,'white',13)+txt(x+18,194,['Sen','Sel','Rab','Kam','Jum'][i],ink,13)})
- }else return ''
- return '<figure class="il22"><svg style="width:100%;max-width:460px;display:block;margin:auto" viewBox="0 0 340 '+h+'" role="img" aria-label="'+esc(desc)+'">'+s+'</svg></figure>'
-}
-function body22(a){
- const text=a.isi.split('\n@@MEDIA22 ')[0],parts=text.split(/\n\n(?=◆ )/),fmt=t=>esc(t).replace(/\n/g,'<br>')
- return '<div class="lesson22">'+parts.map(line=>{
- if(!line.startsWith('◆ '))return '<p>'+fmt(line)+'</p>'
- const [title,...rest]=line.slice(2).split('\n'),s=rest.join('\n')
- if(title==='Visual')return art22(s)
- if(title==='Cek jawaban')return '<details><summary>Buka pembahasan</summary><p>'+fmt(s)+'</p></details>'
- if(title==='Langkah')return '<h3>Begini caranya</h3><ol>'+rest.map(l=>'<li>'+fmt(l)+'</li>').join('')+'</ol>'
- return '<section class="'+(title==='Coba sendiri'?'quiz22':title.startsWith('Bacaan')?'text22':'box22')+'"><h3>'+esc(title)+'</h3><p>'+fmt(s)+'</p></section>'
- }).join('')+'</div>'
-}
-let shelfSubject22='Matematika',find22=''
-const subjects22=['Matematika','Bahasa Indonesia'],names22=['Matematika (Numerasi)','Bahasa Indonesia (Literasi)'],parts22=['Bilangan','Geometri','Pengukuran','Data','Pemahaman tekstual','Pemahaman inferensial','Evaluasi dan apresiasi'],icons22=['🔢','🧊','📏','📊','📖','🔎','💬']
-function group22(a){return a.kompetensi.split(' · ')[0]||'Materi lainnya'}
-function materials(){
- page('Materi belajar','<div class="nav22">'+subjects22.map((s,i)=>btn((i?'📖 ':'🧮 ')+names22[i],'chooseSubject22('+i+')',s===shelfSubject22?'go':'light')).join('')+'</div><input class="search" aria-label="Cari topik" placeholder="Cari topik di mapel ini" value="'+esc(find22)+'" oninput="find22=this.value;list22()"><div id="topics22"></div>')
- list22()
-}
-function chooseSubject22(i){shelfSubject22=subjects22[i];find22='';materials()}
-function order22(a){let n=parts22.indexOf(group22(a));return (n<0?100:n)*1000+(Number(a.kompetensi.split(' · ')[1])||999)}
-function ids22(){return D.materials.map((a,i)=>i).filter(i=>D.materials[i].mapel===shelfSubject22).sort((i,j)=>order22(D.materials[i])-order22(D.materials[j]))}
-function list22(){
- const all=ids22(),ids=all.filter(i=>{let a=D.materials[i];return (a.judul+' '+a.kompetensi).toLowerCase().includes(find22.toLowerCase().trim())})
- let n=all.filter(i=>D.done.includes(D.materials[i].id)).length
- el('topics22').innerHTML='<p><b>'+n+' dari '+all.length+' topik selesai</b></p><progress style="width:100%;accent-color:#0b967b" max="'+(all.length||1)+'" value="'+n+'"></progress>'+([...new Set(ids.map(i=>group22(D.materials[i])))].map(g=>'<h3>'+esc(g)+'</h3><div class="shelf22">'+ids.filter(i=>group22(D.materials[i])===g).map(i=>{let a=D.materials[i],done=D.done.includes(a.id);return '<button onclick="readMat('+i+')"><strong>'+(done?'✅':icons22[parts22.indexOf(g)]||'📚')+'</strong><span>'+esc(a.judul)+'<small>Topik '+(all.indexOf(i)+1)+' · '+(done?'Baca lagi':'Mulai belajar')+'</small></span></button>'}).join('')+'</div>').join('')||'<p>Topik belum ditemukan. Coba kata lain.</p>')
-}
-let current22
-function extras22(s){try{return JSON.parse(s.split('\n@@MEDIA22 ')[1]||'{}')}catch{return {}}}
-const mediaKinds22={video:'Video materi',word:'Word',slides:'PowerPoint',excel:'Excel'}
-let ticket23=0,wide23=false,video23='',last23=''
-function leave23(){
- ticket23++;current22=null
- if(video23){URL.revokeObjectURL(video23);video23=''}
- el('page')?.querySelector('video')?.pause()
-}
-function focus23(){
- wide23=!wide23
- el('reader23').classList.toggle('wide23',wide23)
- el('toggle23').textContent=wide23?'Tampilkan menu':'Mode fokus'
- el('toggle23').setAttribute('aria-pressed',String(wide23))
-}
-function back23(){
- const id=last23
- go('Materi')
- const i=D.materials.findIndex(t=>t.id===id)
- const b=el('page').querySelector('button[onclick="readMat('+i+')"]')
- if(b){b.focus({preventScroll:true});b.scrollIntoView({block:'center'})}
-}
-async function readMat(i){
- const wanted=D?.materials[i]
- if(!wanted)return
- leave23()
- const ticket=ticket23,a=await call('material',{id:wanted.id})
- if(ticket!==ticket23||!D||el('desk').hidden)return
- current22=a;last23=a.id;shelfSubject22=a.mapel
- const all=ids22(),pos=all.indexOf(i),m=extras22(a.isi)
- tabName='Materi'
- el('hits').replaceChildren()
- el('dash').hidden=true;el('page').hidden=false
- el('menu').querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.textContent.trim()==='Materi'))
- const files=Object.keys(mediaKinds22).filter(k=>m[k]).map(k=>btn(k==='video'?'▶ Putar video':'Unduh '+mediaKinds22[k],'file22(this,"'+k+'")')).join('')+
- (a.id_pdf?btn('Unduh PDF','pdf22(this)'):'')+
- (/^https:\/\//i.test(a.tautan_video)?'<a target="_blank" rel="noopener noreferrer" href="'+esc(a.tautan_video)+'">Buka video ↗</a>':'')
- const nav='<div class="steps23">'+(pos>0?btn('← Sebelumnya','readMat('+all[pos-1]+')'):'')+
- (r===0&&!D.done.includes(a.id)?btn('Tandai selesai','doneMat('+i+')','go'):'')+
- (pos>=0&&pos+1<all.length?btn('Berikutnya →','readMat('+all[pos+1]+')','go'):btn('Daftar materi','back23()'))+'</div>'
- el('page').innerHTML='<article id="reader23" class="'+(wide23?'wide23':'')+'">'+
- '<div class="tools23">'+btn('← Daftar materi','back23()')+'<button id="toggle23" type="button" aria-pressed="'+wide23+'" onclick="focus23()">'+(wide23?'Tampilkan menu':'Mode fokus')+'</button></div>'+
- '<div class="title23"><div><b>'+esc(a.mapel)+' &nbsp;›&nbsp; '+esc(group22(a))+'</b><h2 tabindex="-1">'+esc(a.judul)+'</h2></div><span>'+(D.done.includes(a.id)?'✓ Selesai · ':'')+'Topik '+(pos+1)+' dari '+all.length+'</span></div>'+
- '<div class="media22">'+(a.id_gambar?'<div id="pic22">Memuat gambar…</div>':'')+(files?'<div class="nav22">'+files+'</div>':'')+'</div>'+body22(a)+nav+'</article>'
- const lesson=el('reader23').querySelector('.lesson22'),box=lesson.querySelector('.box22')
- if(box?.nextElementSibling?.matches('.il22')){
- const fig=box.nextElementSibling,pair=document.createElement('div')
- pair.className='pair23';box.before(pair);pair.append(box,fig)
- }
- el('reader23').querySelector('h2').focus({preventScroll:true})
- if(innerWidth>900)window.scrollTo(0,0)
- else el('reader23').scrollIntoView({block:'start'})
- if(a.id_gambar){
- const node=el('pic22')
- try{let url=await call('file',{file:a.id_gambar,material:a.id},true);let img=new Image();img.alt='Gambar '+a.judul;img.src=url;node.replaceChildren(img)}
- catch{node.textContent='Gambar belum termuat. Buka kembali topik ini.'}
- }
-}
-
-async function pdf22(b){await openAsset(b,{file:current22.id_pdf,material:current22.id})}
-async function file22(b,kind){
- const a=current22;b.disabled=true
- try{let v=await call('lessonFile22',{id:a.id,kind}),raw=atob(v.bytes),buf=new Uint8Array(raw.length)
- for(let i=0;i<raw.length;i++)buf[i]=raw.charCodeAt(i)
- const url=URL.createObjectURL(new Blob([buf],{type:kind==='video'?'video/'+v.ext:'application/octet-stream'}))
- if(kind==='video'){let movie=document.createElement('video');movie.controls=true;movie.playsInline=true;movie.src=url;b.replaceWith(movie);movie.play().catch(()=>{});if(!movie.isConnected||a!==current22){movie.pause();URL.revokeObjectURL(url)}else video23=url}
- else{let x=document.createElement('a');x.href=url;x.download=a.judul+'.'+v.ext;x.click();setTimeout(()=>URL.revokeObjectURL(url),60000)}
- }finally{b.disabled=false}
-}
-let matEdit22
-function editMat22(i){
- const a=matEdit22=contentData.rows[i]||{},more=extras22(a.isi||'')
- const fields=[['id_gambar','Gambar','.jpg,.jpeg,.png,.webp'],['id_pdf','PDF','.pdf'],['video','Video','.mp4,.webm'],['word','Word','.docx'],['slides','PowerPoint','.pptx'],['excel','Excel','.xlsx']]
- panel(i<0?'Tambah topik':'Edit topik','<form class="mat22" id="fm22"><label>Mata pelajaran<select name="mapel">'+subjects22.map((v,j)=>'<option '+(a.mapel===v?'selected':'')+' value="'+v+'">'+names22[j]+'</option>').join('')+'</select></label><label>Kelompok kompetensi<input name="kompetensi" required list="groups22" value="'+esc(a.kompetensi||'')+'"></label><datalist id="groups22">'+parts22.map(x=>'<option>'+x+'</option>').join('')+'</datalist><label>Judul topik<input name="judul" required value="'+esc(a.judul||'')+'"></label><label>Isi materi<textarea name="isi" required>'+esc((a.isi||'').split('\n@@MEDIA22 ')[0])+'</textarea></label><small>Gunakan paragraf biasa atau tambahkan bagian terstruktur. Baris ◆ Visual mengatur ilustrasi bawaan.</small>'+btn('Sisipkan contoh dan latihan','template22()')+btn('Pratinjau teks dan ilustrasi','previewMat22()')+'<div id="prev22"></div><fieldset><legend>Lampiran opsional</legend>Video MP4 atau WebM hingga 10 MB. Berkas lain hingga 5 MB per berkas. Untuk video besar, gunakan tautan HTTPS.'+fields.map(([k,t,ext])=>'<label>'+t+' · '+ext+'<input type="file" name="'+k+'" accept="'+ext+'"></label>'+(a[k]||more[k]?'<label style="font-weight:400"><input style="width:auto" type="checkbox" name="del_'+k+'"> Lepas '+t+' lama dari materi</label><small>Kosongkan pilihan berkas untuk mempertahankan lampiran lama.</small>':'')).join('')+'<label>Tautan video<input name="tautan_video" type="url" pattern="https://.+" placeholder="https://…" value="'+esc(a.tautan_video||'')+'"></label></fieldset><div id="matMsg22" role="status"></div><div class="nav22"><button type="submit" value="Draf">Simpan draf</button><button class="go" type="submit" value="Terbit">Terbitkan</button></div></form>')
- const f=el('fm22')
- f.onsubmit=async e=>{
- e.preventDefault();if(f.dataset.saving)return
- let status=e.submitter?.value||'Draf',out={id:a.id||'',stamp:a.stamp||''},m={...more},msg=el('matMsg22')
- for(let k of ['judul','isi','mapel','kompetensi','tautan_video'])out[k]=f.elements[k].value.trim()
- if(!out.judul||!out.isi||!out.kompetensi||out.isi.includes('@@MEDIA22')){msg.textContent='Periksa judul, isi, dan kompetensi.';return}
- f.dataset.saving='1';const submit=f.querySelectorAll('button[type=submit]');submit.forEach(b=>b.disabled=true)
- try{
- for(let [k,t,exts] of fields){
- const file=f.elements[k].files[0],simple=k.startsWith('id_'),remove=f.elements['del_'+k]?.checked
- if(simple)out[k]=remove?'':a[k]||''
- if(remove)delete m[k]
- if(!file)continue
- const ext=file.name.split('.').pop().toLowerCase()
- if(!exts.split(',').includes('.'+ext)||file.size>(k==='video'?10:5)*1048576)throw Error('Periksa format dan ukuran '+t+'.')
- msg.textContent='Mengunggah '+t+'…'
- const data=await new Promise((ok,bad)=>{let fr=new FileReader();fr.onload=()=>ok(fr.result.split(',')[1]);fr.onerror=()=>bad(Error('Berkas tidak terbaca.'));fr.readAsDataURL(file)})
- if(simple)out[k]=await call('upload',{file:'data:'+({jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',png:'image/png',pdf:'application/pdf'})[ext]+';base64,'+data})
- else m[k]=await call('lessonUpload22',{bytes:data,ext})
- }
- if(Object.keys(m).length)out.isi+='\n@@MEDIA22 '+JSON.stringify(m)
- msg.textContent='Menyimpan…';await call('save',{k:'Materi',a:out,status});closeDlg();await content('Materi');toast('Materi disimpan · '+status)
- }catch(err){msg.textContent=err.message||'Belum tersimpan. Coba lagi.'}finally{delete f.dataset.saving;submit.forEach(b=>b.disabled=false)}
- }
-}
-function template22(){el('fm22').elements.isi.value+='\n\n◆ Contoh\nTulis situasi dan pertanyaan.\n\n◆ Langkah\nLangkah pertama\nLangkah berikutnya\n\n◆ Coba sendiri\nTulis soal.\n\n◆ Cek jawaban\nJelaskan alasan jawabannya.'}
-function previewMat22(){el('prev22').innerHTML=body22({isi:el('fm22').elements.isi.value})}
-</script></html>
+</template></html>
