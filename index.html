@@ -106,7 +106,7 @@ async function request3(cmd,data,sessionId){
  const url=window.GAS_URL
  if(!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(url))throw Error('Alamat server belum dipasang.')
  const key=JSON.stringify([sessionId,cmd,data]),ttl=ttl3[cmd]
- if(!ttl)reads3.clear()
+ if(!ttl&&cmd!=='file')reads3.clear()
  let old=reads3.get(key)
  if(ttl&&old&&old.until>Date.now())return structuredClone(await old.task)
  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),120000)
@@ -124,7 +124,7 @@ async function request3(cmd,data,sessionId){
  }
  try{
  const value=await task
- if(!ttl)reads3.clear()
+ if(!ttl&&cmd!=='file')reads3.clear()
  return ttl?structuredClone(value):value
  }catch(e){if(reads3.get(key)?.task===task)reads3.delete(key);throw e}
 }
@@ -291,13 +291,13 @@ async function pinNow(d){await call('pin',d);out(false);login()}
 function out(send=true){reads3.clear();leave23();biPictures.clear();if(send)call('logout',{},true).catch(()=>{});session='';storage('session',null);selected='';D=null;closeDlg();view('publicPage');el('details').innerHTML='';el('profile').innerHTML='';el('page').innerHTML='';el('stage').innerHTML='';photos.fill('');el('dash').hidden=true;el('menu').innerHTML='';el('hits').innerHTML='';el('extra').innerHTML='';el('tag').innerHTML=''}
 function publicBrand(x){banner20(x);if(!x)return;el('brandUser').textContent='Bersama '+x.brand;el('cerita').hidden=el('tell').hidden=!x.quote;el('quote').textContent=x.quote;el('panduan').parentElement.style.gridTemplateColumns=x.quote?'':'1fr'}
 async function reload(to='Beranda'){
- D=await call('home')
+ D=await call('home',{fast31:true});D.loaded31=Date.now()
  if(D.reset){changePin();return}
  closeDlg();view('desk');publicBrand(D.settings);r=roles.indexOf(D.me.peran);staff=r>=2
  el('role').selectedIndex=r;photos[r]=D.me.photo;faces[r]=D.me.id_avatar||0
  el('profile').innerHTML=portrait(r)+'<span><b>'+esc(D.me.nama)+'</b>'+roles[r]+' · Foto & avatar</span>'
  if(!staff&&!D.children.some(x=>x.id===selected))selected=D.children[0]?.id||''
- renderMenu();await go(to)
+ renderMenu();await go(to);if(r===0)warmResume31(D)
 }
 const menuIcons={'Kelola Konten':'Kelola konten','Kelola Siswa':'Kelola siswa','Akun':'Kartu peserta','Kartu peserta':'Kartu peserta','Peringkat':'Rapor','Keluar':'Masuk','Ubah PIN':'Pengaturan'}
 function renderMenu(){
@@ -378,8 +378,54 @@ async function verifyStart(d){let a=await call('verify',d);ticket=d;panel(a.judu
 
 
 let answers,marked,index,deadline,clock,checkpoint,font=18,sending=false,dirty=false
+function fresh31(owner){return owner&&Date.now()-owner.loaded31<600000}
+function resumePosition31(id){
+ try{const n=JSON.parse(storage(id)||'{}').index;return Number.isInteger(n)&&n>=0?n:0}catch{return 0}
+}
+function warmResume31(owner){
+ if(!owner?.first31||navigator.connection?.saveData||!navigator.onLine)return
+ const rows=owner.results.filter(x=>x.status==='Aktif'&&x.jenis==='Latihan').sort((a,b)=>Number(b.mulai)-Number(a.mulai)).slice(0,2)
+ setTimeout(async()=>{
+  for(const row of rows){
+   if(owner!==D||attempt||sending||!fresh31(owner))return
+   const pos=resumePosition31(row.id)
+   try{
+    const q=await call('material',{resume31:row.id,pos},true)
+    if(owner!==D||!q?.id||attempt)return
+    owner.first31.push({id:row.id_paket,resume:row.id,pos,q})
+    if(q.id_gambar)pictureTask(row.id,q.id_gambar).catch(()=>{})
+   }catch{}
+  }
+ },450)
+}
+function opening31(d){
+ if(d.repair||r!==0||!fresh31(D)||!D.first31)return false
+ const pack=D.packages.find(p=>p.id===d.id&&p.jenis==='Latihan')
+ if(!pack)return false
+ const row=D.results.find(a=>a.id_paket===pack.id&&a.status==='Aktif')
+ const item=D.first31.find(a=>a.id===pack.id&&(row?a.resume===row.id&&a.pos===resumePosition31(row.id):!a.resume))
+ const q=item?.q
+ if(!q)return false
+ const text=stimulus(q)+(q.id_gambar?ilustrasiSoal(q,item.resume):'')+'<h3 class=pre>'+esc(q.pertanyaan)+'</h3>'
+ closeDlg();view('exam')
+ el('stage').innerHTML='<div class="examgrid"><div class="card"><h3>'+esc(pack.judul)+'</h3><p role="status">Menyiapkan pilihan jawaban…</p></div><div id="answerBox" class="card"><b>Soal '+((item.pos||0)+1)+'</b><div class="questionFlow" style="font-size:'+font+'px">'+text+'</div></div></div>'
+ if(pack.mapel==='Matematika')math20()
+ return true
+}
 async function begin(d){
- if(attempt||sending)return;let a;sending=true;try{a=await call(d.repair?'repairOpen':'start',d)}finally{sending=false}if(!a.qs)return repairPanel(d.id,a);attempt=a;closeDlg();view('exam');let saved=JSON.parse(storage(repairKey(a))||'{}')
+ if(attempt||sending)return
+ const preview=opening31(d)
+ let a;sending=true
+ try{a=await call(d.repair?'repairOpen':'start',d,preview)}
+ catch(e){
+  if(preview){el('stage').replaceChildren();view('desk')
+   if(/masuk kembali/.test(e.message)){out(false);login()}
+   toast(e.message||'Latihan belum siap. Coba lagi.')
+  }
+  return
+ }finally{sending=false}
+ if(!a.qs){if(preview)view('desk');return repairPanel(d.id,a)}
+ attempt=a;closeDlg();view('exam');let saved=JSON.parse(storage(repairKey(a))||'{}')
  answers=saved.answers||a.answers||[];marked=saved.marked||[];index=saved.index||0;deadline=a.remaining===null?0:Date.now()+a.remaining;dirty=!!saved.answers
  paint();if(deadline){clock=setInterval(countdown,500);countdown()}
  checkpoint=setInterval(sync20,10500+Math.floor(Math.random()*3500))
@@ -490,6 +536,7 @@ async function sendExam(){
  storage(repairKey(current),null);attempt=null;await reload();await repairPanel(id,current.repair?score:null)
 }
 async function backExam(){
+ if(sending)return
  if(!attempt)return leave()
  if(sending||!confirm(deadline?'Tinggalkan ruang soal? Waktu tes tetap berjalan.':'Simpan dan keluar? Kamu bisa melanjutkan nanti.'))return
  remember();clearInterval(clock);clearInterval(checkpoint);let current=attempt;attempt=null
@@ -951,7 +998,14 @@ function ids22(){return D.materials.map((a,i)=>i).filter(i=>D.materials[i].mapel
 function list22(){
  const all=ids22(),ids=all.filter(i=>{let a=D.materials[i];return (a.judul+' '+a.kompetensi).toLowerCase().includes(find22.toLowerCase().trim())})
  let n=all.filter(i=>D.done.includes(D.materials[i].id)).length
- el('topics22').innerHTML='<p><b>'+n+' dari '+all.length+' topik selesai</b></p><progress style="width:100%;accent-color:#0b967b" max="'+(all.length||1)+'" value="'+n+'"></progress>'+([...new Set(ids.map(i=>group22(D.materials[i])))].map(g=>'<h3>'+esc(g)+'</h3><div class="shelf22">'+ids.filter(i=>group22(D.materials[i])===g).map(i=>{let a=D.materials[i],done=D.done.includes(a.id);return '<button onclick="readMat('+i+')"><strong>'+(done?'✅':icons22[parts22.indexOf(g)]||'📚')+'</strong><span>'+esc(a.judul)+'<small>Topik '+(all.indexOf(i)+1)+' · '+(done?'Baca lagi':'Mulai belajar')+'</small></span></button>'}).join('')+'</div>').join('')||'<p>Topik belum ditemukan. Coba kata lain.</p>')
+ el('topics22').innerHTML='<p><b>'+n+' dari '+all.length+' topik selesai</b></p><progress style="width:100%;accent-color:#0b967b" max="'+(all.length||1)+'" value="'+n+'"></progress>'+([...new Set(ids.map(i=>group22(D.materials[i])))].map(g=>'<h3>'+esc(g)+'</h3><div class="shelf22">'+ids.filter(i=>group22(D.materials[i])===g).map(i=>{let a=D.materials[i],done=D.done.includes(a.id);return '<button onpointerenter="prepareLesson31('+i+')" onpointerleave="clearTimeout(hover31)" onclick="readMat('+i+')"><strong>'+(done?'✅':icons22[parts22.indexOf(g)]||'📚')+'</strong><span>'+esc(a.judul)+'<small>Topik '+(all.indexOf(i)+1)+' · '+(done?'Baca lagi':'Mulai belajar')+'</small></span></button>'}).join('')+'</div>').join('')||'<p>Topik belum ditemukan. Coba kata lain.</p>')
+}
+let hover31
+function prepareLesson31(i){
+ clearTimeout(hover31)
+ const owner=D,a=owner?.materials[i]
+ if(r!==0||!a||!fresh31(owner)||!a.id_gambar||navigator.connection?.saveData)return
+ hover31=setTimeout(()=>{if(D===owner&&tabName==='Materi')lessonImage31(a).catch(()=>{})},220)
 }
 let current22
 function extras22(s){try{return JSON.parse(s.split('\n@@MEDIA22 ')[1]||'{}')}catch{return {}}}
@@ -975,11 +1029,26 @@ function back23(){
  const b=el('page').querySelector('button[onclick="readMat('+i+')"]')
  if(b){b.focus({preventScroll:true});b.scrollIntoView({block:'center'})}
 }
+function lessonImage31(a){
+ const owner=D
+ if(!owner.images31)owner.images31=new Map()
+ const cache=owner.images31,key=a.id+':'+a.id_gambar
+ if(cache.has(key))return cache.get(key)
+ if(cache.size>=4)cache.delete(cache.keys().next().value)
+ const job=call('file',{file:a.id_gambar,material:a.id},true)
+ cache.set(key,job);job.catch(()=>{if(cache.get(key)===job)cache.delete(key)})
+ return job
+}
 async function readMat(i){
  const wanted=D?.materials[i]
  if(!wanted)return
  leave23()
- const ticket=ticket23,a=await call('material',{id:wanted.id})
+ const ticket=ticket23,owner=D
+ let a=wanted
+ if(!fresh31(owner)||typeof wanted.isi!=='string'){
+  try{a=await call('material',{id:wanted.id})}catch{return}
+  if(owner!==D)return
+ }
  if(ticket!==ticket23||!D||el('desk').hidden)return
  current22=a;last23=a.id;shelfSubject22=a.mapel
  const all=ids22(),pos=all.indexOf(i),m=extras22(a.isi)
@@ -1007,7 +1076,7 @@ async function readMat(i){
  else el('reader23').scrollIntoView({block:'start'})
  if(a.id_gambar){
  const node=el('pic22')
- try{let url=await call('file',{file:a.id_gambar,material:a.id},true);let img=new Image();img.alt='Gambar '+a.judul;img.src=url;node.replaceChildren(img)}
+ try{let url=await lessonImage31(a);let img=new Image();img.alt='Gambar '+a.judul;img.src=url;node.replaceChildren(img)}
  catch{node.textContent='Gambar belum termuat. Buka kembali topik ini.'}
  }
 }
