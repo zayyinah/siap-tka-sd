@@ -109,8 +109,8 @@ try{
 <style>
 #start36:not([hidden])~#publicPage{display:none}
 #start36{width:min(94%,880px);margin:6vh auto;padding:clamp(16px,4vw,40px)}
-#page .pack37{position:relative;scroll-margin-block:90px}
-#page .pack37 button{position:static;transform:none;min-height:48px;min-width:148px;touch-action:manipulation}
+#page .pack37{position:relative;scroll-margin-block:12px;overflow-anchor:none}
+#page .pack37 button{scroll-margin-block:12px;position:static;transform:none;min-height:48px;min-width:148px;touch-action:manipulation}
 #page .pack37 button::after{content:"";position:absolute;inset:0;border-radius:18px}
 #page .pack37:focus-within{outline:3px solid #6744c7}
 #page .pack37:last-child{margin-bottom:88px}
@@ -428,6 +428,13 @@ function resumePosition31(id){
  try{const n=JSON.parse(storage(id)||'{}').index;return Number.isInteger(n)&&n>=0?n:0}catch{return 0}
 }
 function savedRun32(owner,row){
+ if(row?.ready40&&navigator.onLine&&Date.now()-owner.loaded31<90000){
+  const a=row.ready40
+  if(a.id===row.id&&a.jenis==='Latihan'&&a.remaining===null&&a.qs?.length){
+   seed38(a)
+   return Promise.resolve(a)
+  }
+ }
  if(!owner?.runs32||!row||!navigator.onLine)return
  const entry=owner.runs32.get(row.id)
  if(entry&&Date.now()-entry.time<90000)return entry.task
@@ -457,7 +464,7 @@ function prepareRun32(owner,row){
  }).catch(()=>null)
  const entry={time:Date.now(),task}
  owner.runs32.set(row.id,entry)
- task.then(a=>{if(!a&&owner.runs32.get(row.id)===entry)owner.runs32.delete(row.id)})
+ task.then(a=>{if(!a&&owner.runs32.get(row.id)===entry)owner.runs32?.delete(row.id);delete row.ready40})
  return task
 }
 function warmPictures35(owner){
@@ -468,14 +475,14 @@ function warmPictures35(owner){
 }
 function warmResume31(owner){
  if(!owner?.first31||navigator.connection?.saveData||!navigator.onLine)return
- const rows=owner.results.filter(x=>x.status==='Aktif'&&x.jenis==='Latihan').sort((a,b)=>Number(b.mulai)-Number(a.mulai)).slice(0,tabName==='Latihan'?3:1)
+ const rows=owner.results.filter(x=>x.status==='Aktif'&&x.jenis==='Latihan').sort((a,b)=>Number(b.mulai)-Number(a.mulai)).slice(0,tabName==='Latihan'?12:2)
  clearTimeout(owner.warm36)
  owner.warm36=setTimeout(async()=>{
   for(let i=0;i<rows.length;i+=2){
    if(owner!==D||attempt||sending||document.hidden||!['Latihan','Beranda'].includes(tabName))return
    await Promise.all(rows.slice(i,i+2).map(row=>prepareRun32(owner,row)))
   }
- },tabName==='Latihan'?0:650)
+ },tabName==='Latihan'?0:150)
 }
 function opening31(d){
  if(d.repair||r!==0||!fresh31(D)||!D.first31)return false
@@ -668,6 +675,16 @@ async function sendExam(){
 async function backExam(){
  if(sending)return
  if(!attempt)return leave()
+ if(!deadline&&!dirty&&!attempt.saving&&!attempt.repair&&attempt.jenis==='Latihan'&&fresh31(D)){
+  const row=D.results.find(x=>x.id===attempt.id&&x.status==='Aktif')
+  if(row){
+   clearInterval(clock);clearInterval(checkpoint);clearTimeout(nextPicTimer)
+   if(!D.runs32)D.runs32=new Map()
+   delete row.ready40
+   D.runs32.set(row.id,{time:Date.now(),task:Promise.resolve({...attempt,answers:answers.slice()})})
+   attempt=null;el('stage').replaceChildren();view('desk');return go('Latihan')
+  }
+ }
  if(sending||!confirm(deadline?'Tinggalkan ruang soal? Waktu tes tetap berjalan.':'Simpan dan keluar? Kamu bisa melanjutkan nanti.'))return
  remember();clearInterval(clock);clearInterval(checkpoint);let current=attempt;attempt=null
  await saveProgress(current,true,false).catch(()=>{});await reload()
