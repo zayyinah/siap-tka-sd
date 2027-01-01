@@ -285,13 +285,13 @@ function enterCode(email=''){
  panel('Atur ulang PIN', '<p>Jika email terdaftar dan akun aktif, periksa kotak masuk atau folder spam. Gunakan kode terbaru dalam 10 menit. Jangan bagikan kode ini.</p>'+form(input('email','Email terdaftar',email,'email','required autocomplete=email')+input('code','Kode 10 karakter dari email','','text','required minlength=10 maxlength=10 autocomplete=one-time-code autocapitalize=characters')+input('pin','PIN baru · 6–16 angka','','password',attrs)+input('confirmPin','Ulangi PIN baru','','password',attrs),'confirmReset','Simpan PIN baru')+'<p>Belum menerima kode? Tunggu 1 menit. Maksimal 3 pengiriman per jam. Jika masih terkendala, hubungi admin.</p>'+btn('Minta kode baru',"forgotPin(el('details').querySelector('input[name=email]').value)")+btn('Kembali ke Masuk','login()'))
 }
 async function confirmReset(d){if(d.pin!==d.confirmPin)return toast('Kedua PIN baru harus sama.');await call('resetPin',d);login();toast('PIN berhasil diperbarui. Masuk dengan PIN baru.')}
-async function signIn(d){session=await call('login',d);storage('session',session);selected='';await reload()}
+async function signIn(d){const result=await call('login',{...d,fast33:true});session=typeof result==='string'?result:result.token;storage('session',session);selected='';await reload('Beranda',result.home)}
 function changePin(){panel('Ganti PIN',form(input('old','PIN lama','','password','required')+input('pin','PIN baru · 6–16 angka','','password','required pattern="[0-9]{6,16}"'),'pinNow','Simpan dan masuk ulang'))}
 async function pinNow(d){await call('pin',d);out(false);login()}
 function out(send=true){reads3.clear();leave23();biPictures.clear();if(send)call('logout',{},true).catch(()=>{});session='';storage('session',null);selected='';D=null;closeDlg();view('publicPage');el('details').innerHTML='';el('profile').innerHTML='';el('page').innerHTML='';el('stage').innerHTML='';photos.fill('');el('dash').hidden=true;el('menu').innerHTML='';el('hits').innerHTML='';el('extra').innerHTML='';el('tag').innerHTML=''}
 function publicBrand(x){banner20(x);if(!x)return;el('brandUser').textContent='Bersama '+x.brand;el('cerita').hidden=el('tell').hidden=!x.quote;el('quote').textContent=x.quote;el('panduan').parentElement.style.gridTemplateColumns=x.quote?'':'1fr'}
-async function reload(to='Beranda'){
- D=await call('home',{fast31:true});D.loaded31=Date.now()
+async function reload(to='Beranda',initial33=null){
+ D=initial33||await call('home',{fast31:true});D.loaded31=Date.now()
  if(D.reset){changePin();return}
  closeDlg();view('desk');publicBrand(D.settings);r=roles.indexOf(D.me.peran);staff=r>=2
  el('role').selectedIndex=r;photos[r]=D.me.photo;faces[r]=D.me.id_avatar||0
@@ -421,11 +421,27 @@ function opening31(d){
  const item=D.first31.find(a=>a.id===pack.id&&(row?a.resume===row.id&&a.pos===resumePosition31(row.id):!a.resume))
  const q=item?.q
  if(!q)return false
- const text=stimulus(q)+(q.id_gambar?ilustrasiSoal(q,item.resume):'')+'<h3 class=pre>'+esc(q.pertanyaan)+'</h3>'
+ const interactive=!row&&q.pilihan&&!q.id_gambar
+ const text=interactive?question(q,true):stimulus(q)+(q.id_gambar?ilustrasiSoal(q,item.resume):'')+'<h3 class=pre>'+esc(q.pertanyaan)+'</h3>'
  closeDlg();view('exam')
- el('stage').innerHTML='<div class="examgrid"><div class="card"><h3>'+esc(pack.judul)+'</h3><p role="status">Menyiapkan pilihan jawaban…</p></div><div id="answerBox" class="card"><b>Soal '+((item.pos||0)+1)+'</b><div class="questionFlow" style="font-size:'+font+'px">'+text+'</div></div></div>'
+ el('stage').innerHTML='<div class="examgrid"><div class="card"><h3>'+esc(pack.judul)+'</h3><p role="status">'+(interactive?'Kamu sudah bisa memilih. Jawaban belum tersimpan sampai latihan terhubung.':'Menyiapkan pilihan jawaban…')+'</p></div><div id="answerBox" class="card"><b>Soal '+((item.pos||0)+1)+'</b><div class="questionFlow" style="font-size:'+font+'px">'+text+'</div></div></div>'
  if(pack.mapel==='Matematika')math20()
- return true
+ if(!interactive)return true
+ const inputs=Array.from(el('answerBox').querySelectorAll('input'))
+ inputs.forEach(x=>x.disabled=false)
+ return {q,inputs}
+}
+function draft33(preview){
+ if(!preview?.inputs)return ''
+ const {q,inputs}=preview
+ if(!inputs.some(x=>x.checked))return ''
+ if(q.bentuk==='Kategori')return lst(q.pilihan).map((_,i)=>inputs[i*2].checked?'B':inputs[i*2+1].checked?'S':'-').join(',')
+ return inputs.map((x,i)=>x.checked?String.fromCharCode(65+i):'').filter(Boolean).join(',')
+}
+function matches33(a,q){
+ const first=a.qs[0]
+ return a.created33===true&&a.jenis==='Latihan'&&a.remaining===null&&first&&!first.id_gambar&&
+ ['id','bentuk','bacaan','pertanyaan','pilihan'].every(k=>(q[k]||'')===(first[k]||''))
 }
 async function begin(d){
  if(attempt||sending)return
@@ -446,13 +462,19 @@ async function begin(d){
  catch(e){
   if(preview){el('stage').replaceChildren();view('desk')
    if(/masuk kembali/.test(e.message)){out(false);login()}
-   toast(e.message||'Latihan belum siap. Coba lagi.')
+   toast((draft33(preview)?'Jawaban belum tersimpan. ':'')+(e.message||'Latihan belum siap. Coba lagi.'))
   }
   return
  }finally{sending=false}
  if(!a.qs){if(preview)view('desk');return repairPanel(d.id,a)}
  attempt=a;closeDlg();view('exam');let saved=JSON.parse(storage(repairKey(a))||'{}')
  answers=saved.answers||a.answers||[];marked=saved.marked||[];index=saved.index||0;deadline=a.remaining===null?0:Date.now()+a.remaining;dirty=!!saved.answers&&a.qs.some((_,i)=>(answers[i]||"")!==(a.answers?.[i]||""))
+ const value=draft33(preview)
+ if(value){
+  if(matches33(a,preview.q)&&!answers[0]&&!a.answers?.[0]&&index===0){
+   answers=answers.slice();answers[0]=value;dirty=true;remember()
+  }else toast('Sesi atau soal berbeda. Periksa kembali jawabanmu.')
+ }
  paint();if(deadline){clock=setInterval(countdown,500);countdown()}
  checkpoint=setInterval(sync20,10500+Math.floor(Math.random()*3500))
 }
@@ -824,7 +846,7 @@ async function sync20(){
  try{await saveProgress(a,true,true);if(attempt===a&&!dirty)status20('✓ Tersimpan di server')}catch{if(attempt===a){dirty=true;status20('Belum tersimpan · mencoba lagi')}}finally{a.saving=false}
 }
 window.addEventListener('online',sync20);window.addEventListener('offline',()=>status20('📵 Offline · jangan tutup tab'));
-window.addEventListener('beforeunload',e=>{if(attempt&&(dirty||attempt.saving)){e.preventDefault();e.returnValue=''}});
+window.addEventListener('beforeunload',e=>{if((sending&&!attempt&&el('answerBox')?.querySelector('input:checked'))||(attempt&&(dirty||attempt.saving))){e.preventDefault();e.returnValue=''}});
 function clear20(){answers[index]='';dirty=true;remember();paint()}
 async function full20(){try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{toast('Layar penuh tidak tersedia di perangkat ini.')}}
 function privacy20(){panel('Privasi dan penggunaan','<p>SIAP TKA SD adalah sarana latihan mandiri dari Zayyinah Gurumu. Hasil belajar bukan nilai resmi TKA.</p><p>Data akun, jawaban dan nilai dipakai untuk pembelajaran serta laporan siswa, guru kelas dan wali terhubung. Admin mengelola akses. Data disimpan di Google Sheets dan Drive milik pengelola.</p><p>Foto bersifat opsional dan memerlukan izin wali untuk siswa. Gunakan avatar bila tidak ingin memasang foto. Jangan bagikan PIN atau kode verifikasi.</p><p>Hubungi guru atau admin untuk koreksi data, pencabutan izin, atau permintaan penghapusan. Gunakan materi untuk belajar dan hormati hak pembuatnya.</p>')}
