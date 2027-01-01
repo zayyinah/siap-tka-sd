@@ -552,8 +552,19 @@ async function begin(d){
   return
  }finally{sending=false}
  if(!a.qs){if(preview)view('desk');return repairPanel(d.id,a)}
- attempt=a;closeDlg();view('exam');let saved=JSON.parse(storage(repairKey(a))||'{}')
- answers=saved.answers||a.answers||[];marked=saved.marked||[];index=saved.index||0;deadline=a.remaining===null?0:Date.now()+a.remaining;dirty=!!saved.answers&&a.qs.some((_,i)=>(answers[i]||"")!==(a.answers?.[i]||""))
+ a.pack42=d.id;attempt=a;closeDlg();view('exam');let saved=JSON.parse(storage(repairKey(a))||'{}')
+ if(a.jenis==='Latihan'&&!a.repair&&a.remaining===null){
+  const server=a.answers||[]
+  const same=list=>Array.isArray(list)&&a.qs.every((_,i)=>(list[i]||'')===(server[i]||''))
+  if(saved.answers&&!same(saved.answers)){
+   const pending=saved.pending42&&same(saved.base42)
+   if(!pending){
+    const restore=saved.pending42!==false&&saved.answers.some((v,i)=>v&&v!==server[i])&&confirm('Jawaban di tab ini berbeda dengan server. Pulihkan draf tab ini? Pilih Batal untuk memakai jawaban server.')
+    if(!restore)delete saved.answers
+   }
+  }
+ }
+ answers=saved.answers||a.answers?.slice()||[];marked=saved.marked||[];index=saved.index||0;deadline=a.remaining===null?0:Date.now()+a.remaining;dirty=!!saved.answers&&a.qs.some((_,i)=>(answers[i]||"")!==(a.answers?.[i]||""))
  if(preview?.q?.id_gambar&&matches33(a,preview.q)){
   const file=preview.q.id_gambar,task=biPictures.get(preview.imageId+':'+file),key=a.id+':'+file
   if(task&&!biPictures.has(key)){biPictures.set(key,task);task.catch(()=>{if(biPictures.get(key)===task)biPictures.delete(key)})}
@@ -568,7 +579,7 @@ async function begin(d){
  checkpoint=setInterval(sync20,10500+Math.floor(Math.random()*3500))
 }
 function countdown(){if(!attempt||sending)return;let n=Math.max(0,Math.ceil((deadline-Date.now())/1000));if(el('remaining'))el('remaining').textContent=[Math.floor(n/60),n%60].map(x=>String(x).padStart(2,'0')).join(':');if(!n)sendExam()}
-function remember(){storage(repairKey(attempt),JSON.stringify({answers,marked,index}))}
+function remember(){storage(repairKey(attempt),JSON.stringify({answers,marked,index,pending42:dirty||!!attempt.saving,base42:attempt.answers||[]}))}
 function moveQ(i){index=i;remember();paint();if(innerWidth<760)el('answerBox').scrollIntoView()}
 function answered(i){return answers[i]&&!answers[i].includes('-')}
 function setChoice(i,v){if(sending)return;
@@ -676,7 +687,12 @@ async function backExam(){
  if(sending)return
  if(!attempt)return leave()
  if(!deadline&&!dirty&&!attempt.saving&&!attempt.repair&&attempt.jenis==='Latihan'&&fresh31(D)){
-  const row=D.results.find(x=>x.id===attempt.id&&x.status==='Aktif')
+  let row=D.results.find(x=>x.id===attempt.id&&x.status==='Aktif')
+  if(!row&&attempt.pack42){
+   row={id:attempt.id,id_paket:attempt.pack42,jenis:'Latihan',status:'Aktif',judul:attempt.judul,mapel:D.packages.find(x=>x.id===attempt.pack42)?.mapel,mulai:Date.now(),id_siswa:D.me.id,repair:{}}
+   D.results=D.results.filter(x=>x.status!=='Aktif'||x.id_paket!==row.id_paket)
+   D.results.push(row)
+  }
   if(row){
    clearInterval(clock);clearInterval(checkpoint);clearTimeout(nextPicTimer)
    if(!D.runs32)D.runs32=new Map()
@@ -687,7 +703,8 @@ async function backExam(){
  }
  if(sending||!confirm(deadline?'Tinggalkan ruang soal? Waktu tes tetap berjalan.':'Simpan dan keluar? Kamu bisa melanjutkan nanti.'))return
  remember();clearInterval(clock);clearInterval(checkpoint);let current=attempt;attempt=null
- await saveProgress(current,true,false).catch(()=>{});await reload()
+ if(dirty||current.saving||deadline||current.repair)await saveProgress(current,true,false).catch(()=>{})
+ await reload()
 }
 
 function repairKey(a){return a.repair?'perbaikan.'+a.id+'.'+a.round:a.id}
@@ -962,7 +979,7 @@ async function sync20(){
  if(!dirty||sending||!attempt||attempt.saving)return;
  if(!navigator.onLine)return status20('📵 Offline · jangan tutup tab');
  const a=attempt;a.saving=true;dirty=false;status20('Menyimpan…');
- try{await saveProgress(a,true,true);if(attempt===a&&!dirty)status20('✓ Tersimpan di server')}catch{if(attempt===a){dirty=true;status20('Belum tersimpan · mencoba lagi')}}finally{a.saving=false}
+ try{await saveProgress(a,true,true);if(attempt===a&&!dirty){a.answers=answers.slice();a.saving=false;remember();status20('✓ Tersimpan di server')}}catch{if(attempt===a){dirty=true;status20('Belum tersimpan · mencoba lagi')}}finally{a.saving=false}
 }
 window.addEventListener('online',sync20);window.addEventListener('offline',()=>status20('📵 Offline · jangan tutup tab'));
 window.addEventListener('beforeunload',e=>{if((sending&&!attempt&&el('answerBox')?.querySelector('input:checked'))||(attempt&&(dirty||attempt.saving))){e.preventDefault();e.returnValue=''}});
