@@ -105,8 +105,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 async function request3(cmd,data,sessionId){
  const url=window.GAS_URL
  if(!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(url))throw Error('Alamat server belum dipasang.')
- const key=JSON.stringify([sessionId,cmd,data]),ttl=ttl3[cmd]
- if(!ttl&&cmd!=='file')reads3.clear()
+ const key=JSON.stringify([sessionId,cmd,data]),ttl=cmd==='material'&&data.resume31?0:ttl3[cmd]
+ if(!ttl&&cmd!=='file'&&!data.resume31)reads3.clear()
  let old=reads3.get(key)
  if(ttl&&old&&old.until>Date.now())return structuredClone(await old.task)
  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),120000)
@@ -124,7 +124,7 @@ async function request3(cmd,data,sessionId){
  }
  try{
  const value=await task
- if(!ttl&&cmd!=='file')reads3.clear()
+ if(!ttl&&cmd!=='file'&&!data.resume31)reads3.clear()
  return ttl?structuredClone(value):value
  }catch(e){if(reads3.get(key)?.task===task)reads3.delete(key);throw e}
 }
@@ -367,7 +367,7 @@ const search='<input class=search placeholder="Cari di daftar…" oninput="searc
 async function doneMat(i){await call('done',{id:D.materials[i].id});await reload('Materi')}
 function asset(id,material='',sessionId=''){return id?btn('Buka '+(id===undefined?'':'lampiran'),'openAsset(this,'+JSON.stringify({file:id,material,id:sessionId})+')'):''}
 async function openAsset(b,p){let v=await call('file',p);if(v.startsWith('data:image')){let i=new Image();i.src=v;i.style.maxWidth='100%';b.replaceWith(i)}else download('Materi.pdf',v)}
-function packages(k){page(k+' · SD',search+'<p>Waktu Indonesia Barat</p>'+D.packages.map((a,i)=>a.jenis!==k?'':'<div class="card searchable"><h3>'+esc(a.judul)+'</h3><p>'+esc(a.mapel+' · '+(k==='Latihan'?'Bebas':a.durasi_menit+' menit')+' · '+(a.buka||'Terbuka')+' — '+(a.tutup||'tanpa batas'))+'</p>'+(!r?btn(D.results.some(x=>x.id_paket===a.id&&x.status==='Aktif')?'Lanjutkan':k==='Simulasi'?'Coba simulasi':'Mulai','openPack('+i+')','go'):'')+'</div>').join(''))}
+function packages(k){if(r===0&&k==='Latihan')warmResume31(D);page(k+' · SD',search+'<p>Waktu Indonesia Barat</p>'+D.packages.map((a,i)=>a.jenis!==k?'':'<div class="card searchable"><h3>'+esc(a.judul)+'</h3><p>'+esc(a.mapel+' · '+(k==='Latihan'?'Bebas':a.durasi_menit+' menit')+' · '+(a.buka||'Terbuka')+' — '+(a.tutup||'tanpa batas'))+'</p>'+(!r?btn(D.results.some(x=>x.id_paket===a.id&&x.status==='Aktif')?'Lanjutkan':k==='Simulasi'?'Coba simulasi':'Mulai','openPack('+i+')','go'):'')+'</div>').join(''))}
 function openPack(i){
  let a=D.packages[i];if(a.jenis==='Latihan'||D.results.some(x=>x.id_paket===a.id&&x.status==='Aktif'))return begin({id:a.id})
  panel(a.jenis+' · SD',esc(a.mapel)+'<p>Akun '+esc(D.me.username)+' · Sesi terverifikasi</p>'+btn('Login','identify('+i+')','go'))
@@ -382,21 +382,36 @@ function fresh31(owner){return owner&&Date.now()-owner.loaded31<600000}
 function resumePosition31(id){
  try{const n=JSON.parse(storage(id)||'{}').index;return Number.isInteger(n)&&n>=0?n:0}catch{return 0}
 }
+function savedRun32(owner,row){
+ if(!owner?.runs32||!row||!navigator.onLine)return
+ const entry=owner.runs32.get(row.id)
+ if(entry&&Date.now()-entry.time<90000)return entry.task
+}
+function prepareRun32(owner,row){
+ if(!owner.runs32)owner.runs32=new Map()
+ let task=savedRun32(owner,row)
+ if(task)return task
+ const pos=resumePosition31(row.id)
+ task=call('material',{resume31:row.id,pos,pack:row.id_paket,full32:true},true).then(a=>{
+  if(owner!==D||a?.id!==row.id||a.jenis!=='Latihan'||a.remaining!==null||!a.qs?.length)return null
+  const q=a.qs[pos]||a.qs[0]
+  if(q.id_gambar&&!navigator.connection?.saveData)pictureTask(row.id,q.id_gambar).catch(()=>{})
+  return a
+ }).catch(()=>null)
+ const entry={time:Date.now(),task}
+ owner.runs32.set(row.id,entry)
+ task.then(a=>{if(!a&&owner.runs32.get(row.id)===entry)owner.runs32.delete(row.id)})
+ return task
+}
 function warmResume31(owner){
  if(!owner?.first31||navigator.connection?.saveData||!navigator.onLine)return
- const rows=owner.results.filter(x=>x.status==='Aktif'&&x.jenis==='Latihan').sort((a,b)=>Number(b.mulai)-Number(a.mulai)).slice(0,2)
+ const rows=owner.results.filter(x=>x.status==='Aktif'&&x.jenis==='Latihan').sort((a,b)=>Number(b.mulai)-Number(a.mulai)).slice(0,3)
  setTimeout(async()=>{
   for(const row of rows){
-   if(owner!==D||attempt||sending||!fresh31(owner))return
-   const pos=resumePosition31(row.id)
-   try{
-    const q=await call('material',{resume31:row.id,pos},true)
-    if(owner!==D||!q?.id||attempt)return
-    owner.first31.push({id:row.id_paket,resume:row.id,pos,q})
-    if(q.id_gambar)pictureTask(row.id,q.id_gambar).catch(()=>{})
-   }catch{}
+   if(owner!==D||attempt||sending)return
+   await prepareRun32(owner,row)
   }
- },450)
+ },150)
 }
 function opening31(d){
  if(d.repair||r!==0||!fresh31(D)||!D.first31)return false
@@ -414,9 +429,20 @@ function opening31(d){
 }
 async function begin(d){
  if(attempt||sending)return
- const preview=opening31(d)
+ const owner=D
+ const row=!d.repair&&r===0&&owner?.results.find(x=>x.id_paket===d.id&&x.jenis==='Latihan'&&x.status==='Aktif')
+ const prepared=row&&savedRun32(owner,row)
+ const preview=!prepared&&opening31(d)
  let a;sending=true
- try{a=await call(d.repair?'repairOpen':'start',d,preview)}
+ try{
+  if(prepared){
+   pending++;el('busy').hidden=false
+   try{a=await prepared}finally{el('busy').hidden=!--pending}
+   owner.runs32.delete(row.id)
+   if(owner!==D)return
+  }
+  if(!a)a=await call(d.repair?'repairOpen':'start',d,preview)
+ }
  catch(e){
   if(preview){el('stage').replaceChildren();view('desk')
    if(/masuk kembali/.test(e.message)){out(false);login()}
@@ -426,7 +452,7 @@ async function begin(d){
  }finally{sending=false}
  if(!a.qs){if(preview)view('desk');return repairPanel(d.id,a)}
  attempt=a;closeDlg();view('exam');let saved=JSON.parse(storage(repairKey(a))||'{}')
- answers=saved.answers||a.answers||[];marked=saved.marked||[];index=saved.index||0;deadline=a.remaining===null?0:Date.now()+a.remaining;dirty=!!saved.answers
+ answers=saved.answers||a.answers||[];marked=saved.marked||[];index=saved.index||0;deadline=a.remaining===null?0:Date.now()+a.remaining;dirty=!!saved.answers&&a.qs.some((_,i)=>(answers[i]||"")!==(a.answers?.[i]||""))
  paint();if(deadline){clock=setInterval(countdown,500);countdown()}
  checkpoint=setInterval(sync20,10500+Math.floor(Math.random()*3500))
 }
