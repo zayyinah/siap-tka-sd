@@ -9,7 +9,7 @@ async function request3(cmd,data,sessionId){
  if(!ttl&&cmd!=='file'&&!data.resume31)reads3.clear()
  let old=reads3.get(key)
  if(ttl&&old&&old.until>Date.now())return structuredClone(await old.task)
- const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),cmd==='material'&&data.resume31?9000:cmd==='home'&&data.early35?(data.retry36?15000:8000):120000)
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),cmd==='material'&&data.resume31?15000:cmd==='home'&&data.early35?(data.retry36?15000:8000):120000)
  const task=fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:cmd,data,token:sessionId}),credentials:'omit',referrerPolicy:'no-referrer',signal:ctrl.signal})
  .then(async response=>{
  if(!response.ok)throw Error('Server sibuk. Periksa koneksi.')
@@ -342,7 +342,7 @@ async function reload(to='Beranda',initial33=null){
  el('role').selectedIndex=r;photos[r]=D.me.photo;faces[r]=D.me.id_avatar||0
  el('profile').innerHTML=portrait(r)+'<span><b>'+esc(D.me.nama)+'</b>'+roles[r]+' · Foto & avatar</span>'
  if(!staff&&!D.children.some(x=>x.id===selected))selected=D.children[0]?.id||''
- renderMenu();await go(to);if(r===0&&to==='Beranda'){const owner=D;setTimeout(()=>{if(D===owner&&tabName==='Beranda'&&!document.hidden&&!attempt&&!sending)lessons37(owner)},1800)}
+ renderMenu();await go(to);if(r===0&&to==='Beranda'){const owner=D;warmResume31(owner);setTimeout(()=>{if(D===owner&&tabName==='Beranda'&&!document.hidden&&!attempt&&!sending)lessons37(owner)},1800)}
 }
 const menuIcons={'Kelola Konten':'Kelola konten','Kelola Siswa':'Kelola siswa','Akun':'Kartu peserta','Kartu peserta':'Kartu peserta','Peringkat':'Rapor','Keluar':'Masuk','Ubah PIN':'Pengaturan'}
 function renderMenu(){
@@ -432,13 +432,25 @@ function savedRun32(owner,row){
  const entry=owner.runs32.get(row.id)
  if(entry&&Date.now()-entry.time<90000)return entry.task
 }
+function seed38(a){
+ if(!a?.id||!Array.isArray(a.pictures38))return
+ for(const [file,url] of a.pictures38){
+  if(!file||!url.startsWith('data:image/'))continue
+  const key=a.id+':'+file
+  if(!biPictures.has(key)&&biPictures.size>=12)biPictures.delete(biPictures.keys().next().value)
+  biPictures.set(key,Promise.resolve(url))
+  try{const pic=new Image();pic.src=url;pic.decode().catch(()=>{})}catch(_){}
+ }
+ delete a.pictures38
+}
 function prepareRun32(owner,row){
  if(!owner.runs32)owner.runs32=new Map()
  let task=savedRun32(owner,row)
  if(task)return task
  const pos=resumePosition31(row.id)
- task=call('material',{resume31:row.id,pos,pack:row.id_paket,full32:true},true).then(a=>{
+ task=call('material',{resume31:row.id,pos,pack:row.id_paket,full32:true,art38:true},true).then(a=>{
   if(owner!==D||a?.id!==row.id||a.jenis!=='Latihan'||a.remaining!==null||!a.qs?.length)return null
+  seed38(a)
   const q=a.qs[pos]||a.qs[0]
   if(q.id_gambar&&!navigator.connection?.saveData)pictureTask(row.id,q.id_gambar).catch(()=>{})
   return a
@@ -459,11 +471,11 @@ function warmResume31(owner){
  const rows=owner.results.filter(x=>x.status==='Aktif'&&x.jenis==='Latihan').sort((a,b)=>Number(b.mulai)-Number(a.mulai)).slice(0,tabName==='Latihan'?3:1)
  clearTimeout(owner.warm36)
  owner.warm36=setTimeout(async()=>{
-  for(const row of rows){
-   if(owner!==D||attempt||sending||document.hidden||tabName!=='Latihan')return
-   await prepareRun32(owner,row)
+  for(let i=0;i<rows.length;i+=2){
+   if(owner!==D||attempt||sending||document.hidden||!['Latihan','Beranda'].includes(tabName))return
+   await Promise.all(rows.slice(i,i+2).map(row=>prepareRun32(owner,row)))
   }
- },tabName==='Latihan'?150:1300)
+ },tabName==='Latihan'?0:650)
 }
 function opening31(d){
  if(d.repair||r!==0||!fresh31(D)||!D.first31)return false
@@ -500,7 +512,7 @@ async function begin(d){
  if(attempt||sending)return
  const owner=D
  const row=!d.repair&&r===0&&owner?.results.find(x=>x.id_paket===d.id&&x.jenis==='Latihan'&&x.status==='Aktif')
- const prepared=row&&savedRun32(owner,row)
+ const prepared=row&&(savedRun32(owner,row)||prepareRun32(owner,row))
  let preview=false
  try{preview=!prepared&&opening31(d)}catch(_){}
  if(!preview&&!d.repair&&r===0){
@@ -518,7 +530,12 @@ async function begin(d){
    owner.runs32.delete(row.id)
    if(owner!==D)return
   }
-  if(!a)a=await call(d.repair?'repairOpen':'start',d,preview)
+  if(!a){
+   const payload=d.repair?d:{...d,art38:true,pos:row?resumePosition31(row.id):0}
+   a=await call(d.repair?'repairOpen':'start',payload,preview)
+   if(owner!==D)return
+   seed38(a)
+  }
  }
  catch(e){
   if(preview){el('stage').replaceChildren();view('desk')
@@ -532,7 +549,7 @@ async function begin(d){
  answers=saved.answers||a.answers||[];marked=saved.marked||[];index=saved.index||0;deadline=a.remaining===null?0:Date.now()+a.remaining;dirty=!!saved.answers&&a.qs.some((_,i)=>(answers[i]||"")!==(a.answers?.[i]||""))
  if(preview?.q?.id_gambar&&matches33(a,preview.q)){
   const file=preview.q.id_gambar,task=biPictures.get(preview.imageId+':'+file),key=a.id+':'+file
-  if(task){biPictures.set(key,task);task.catch(()=>{if(biPictures.get(key)===task)biPictures.delete(key)})}
+  if(task&&!biPictures.has(key)){biPictures.set(key,task);task.catch(()=>{if(biPictures.get(key)===task)biPictures.delete(key)})}
  }
  const value=draft33(preview)
  if(value){
